@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --surface-2: #f5f5f7;
+      --border: rgba(0,0,0,0.08);
+      --text: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --user-bubble: #0071e3;
+      --user-text: #ffffff;
+      --ai-bubble: #ffffff;
+      --ai-text: #1d1d1f;
+      --input-bg: #ffffff;
+      --radius-lg: 18px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 20px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 32px rgba(0,0,0,0.10);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --surface: #1c1c1e;
+        --surface-2: #2c2c2e;
+        --border: rgba(255,255,255,0.08);
+        --text: #f5f5f7;
+        --text-secondary: #98989d;
+        --accent: #2997ff;
+        --accent-hover: #3aa0ff;
+        --user-bubble: #2997ff;
+        --ai-bubble: #1c1c1e;
+        --ai-text: #f5f5f7;
+        --input-bg: #1c1c1e;
+        --shadow: 0 2px 20px rgba(0,0,0,0.4);
+        --shadow-md: 0 4px 32px rgba(0,0,0,0.5);
+      }
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    /* ── Layout shell ── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 720px;
+      height: 100vh;
+      max-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px 16px;
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header-title h1 {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #30d158;
+      flex-shrink: 0;
+    }
+
+    .status-dot.offline {
+      background: #ff453a;
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 7px;
+      border-radius: 8px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .clear-btn:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    /* ── Messages ── */
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 24px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    #messages::-webkit-scrollbar { width: 0; }
+
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 10px;
+      color: var(--text-secondary);
+      padding: 48px 0;
+    }
+
+    .welcome-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow);
+      margin-bottom: 4px;
+    }
+
+    .welcome h2 {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .welcome p {
+      font-size: 14px;
+      text-align: center;
+      max-width: 260px;
+      line-height: 1.5;
+    }
+
+    .message {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+      animation: fadeUp 0.2s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .message.ai {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .bubble {
+      padding: 10px 14px;
+      border-radius: var(--radius-lg);
+      font-size: 15px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .message.user .bubble {
+      background: var(--user-bubble);
+      color: var(--user-text);
+      border-bottom-right-radius: 5px;
+    }
+
+    .message.ai .bubble {
+      background: var(--ai-bubble);
+      color: var(--ai-text);
+      border-bottom-left-radius: 5px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .timestamp {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      padding: 0 4px;
+    }
+
+    /* ── Typing indicator ── */
+    .typing .bubble {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 12px 16px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    /* ── Input area ── */
+    #input-area {
+      padding: 12px 24px 28px;
+      flex-shrink: 0;
+    }
+
+    #input-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 10px 12px 10px 16px;
+      box-shadow: var(--shadow-md);
+      transition: border-color 0.2s;
+    }
+
+    #input-row:focus-within {
+      border-color: var(--accent);
+    }
+
+    #input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      font-family: var(--font);
+      font-size: 15px;
+      color: var(--text);
+      resize: none;
+      max-height: 120px;
+      line-height: 1.5;
+    }
+
+    #input::placeholder { color: var(--text-secondary); }
+
+    #send-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+    }
+
+    #send-btn:hover { background: var(--accent-hover); }
+    #send-btn:active { transform: scale(0.93); }
+    #send-btn:disabled { opacity: 0.4; cursor: default; }
+
+    #send-btn svg { display: block; }
+
+    /* ── Config panel ── */
+    #config {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #config.open { display: flex; }
+
+    .config-card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 28px;
+      width: min(420px, calc(100vw - 48px));
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .config-card h2 {
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .field input, .field select {
+      font-family: var(--font);
+      font-size: 15px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      outline: none;
+      width: 100%;
+      transition: border-color 0.2s;
+    }
+
+    .field input:focus, .field select:focus {
+      border-color: var(--accent);
+    }
+
+    .config-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .btn-ghost {
+      background: none;
+      border: 1px solid var(--border);
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      padding: 9px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-ghost:hover { background: var(--border); }
+
+    .btn-primary {
+      background: var(--accent);
+      border: none;
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 500;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div class="header-title">
+      <h1 id="model-label">AI</h1>
+      <div class="status">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">Connecting…</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:4px">
+      <button class="clear-btn" onclick="openConfig()" title="Settings" aria-label="Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <button class="clear-btn" onclick="clearChat()" title="Clear chat" aria-label="Clear chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="messages">
+    <div class="welcome" id="welcome">
+      <div class="welcome-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent)">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+      </div>
+      <h2>How can I help?</h2>
+      <p>Ask anything. Running locally on your network.</p>
+    </div>
+  </div>
+
+  <div id="input-area">
+    <div id="input-row">
+      <textarea id="input" placeholder="Message…" rows="1" aria-label="Message input"></textarea>
+      <button id="send-btn" onclick="send()" aria-label="Send message">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Config modal -->
+<div id="config" role="dialog" aria-modal="true" aria-label="Settings" onclick="configBgClick(event)">
+  <div class="config-card">
+    <h2>Settings</h2>
+    <div class="field">
+      <label>Host URL</label>
+      <input type="text" id="cfg-host" placeholder="http://100.x.x.x:11434" />
+    </div>
+    <div class="field">
+      <label>Model</label>
+      <input type="text" id="cfg-model" placeholder="llama3.2" />
+    </div>
+    <div class="field">
+      <label>System prompt (optional)</label>
+      <input type="text" id="cfg-system" placeholder="You are a helpful assistant." />
+    </div>
+    <div class="config-actions">
+      <button class="btn-ghost" onclick="closeConfig()">Cancel</button>
+      <button class="btn-primary" onclick="saveConfig()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Config ──────────────────────────────────────────────────────────────────
+  const DEFAULTS = {
+    host: 'http://localhost:11434',
+    model: 'llama3.2',
+    system: ''
+  };
+
+  let cfg = {
+    host:   localStorage.getItem('ai-host')   || DEFAULTS.host,
+    model:  localStorage.getItem('ai-model')  || DEFAULTS.model,
+    system: localStorage.getItem('ai-system') || DEFAULTS.system
+  };
+
+  function applyConfig() {
+    document.getElementById('model-label').textContent = cfg.model;
+    document.getElementById('cfg-host').value   = cfg.host;
+    document.getElementById('cfg-model').value  = cfg.model;
+    document.getElementById('cfg-system').value = cfg.system;
+  }
+
+  function saveConfig() {
+    cfg.host   = document.getElementById('cfg-host').value.trim()   || DEFAULTS.host;
+    cfg.model  = document.getElementById('cfg-model').value.trim()  || DEFAULTS.model;
+    cfg.system = document.getElementById('cfg-system').value.trim();
+    localStorage.setItem('ai-host',   cfg.host);
+    localStorage.setItem('ai-model',  cfg.model);
+    localStorage.setItem('ai-system', cfg.system);
+    applyConfig();
+    closeConfig();
+    pingHost();
+  }
+
+  function openConfig() {
+    document.getElementById('config').classList.add('open');
+    document.getElementById('cfg-host').focus();
+  }
+
+  function closeConfig() {
+    document.getElementById('config').classList.remove('open');
+  }
+
+  function configBgClick(e) {
+    if (e.target === document.getElementById('config')) closeConfig();
+  }
+
+  // ── Status ping ──────────────────────────────────────────────────────────────
+  async function pingHost() {
+    const dot  = document.getElementById('status-dot');
+    const text = document.getElementById('status-text');
+    try {
+      const r = await fetch(`${cfg.host}/api/tags`, { signal: AbortSignal.timeout(3000) });
+      if (r.ok) {
+        dot.className  = 'status-dot';
+        text.textContent = cfg.model;
+      } else throw new Error();
+    } catch {
+      dot.className  = 'status-dot offline';
+      text.textContent = 'Offline';
+    }
+  }
+
+  // ── Chat state ──────────────────────────────────────────────────────────────
+  let history = [];
+
+  function ts() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function addMessage(role, text) {
+    const welcome = document.getElementById('welcome');
+    if (welcome) welcome.remove();
+
+    const wrap = document.createElement('div');
+    wrap.className = `message ${role}`;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+
+    const time = document.createElement('span');
+    time.className = 'timestamp';
+    time.textContent = ts();
+
+    wrap.appendChild(bubble);
+    wrap.appendChild(time);
+    document.getElementById('messages').appendChild(wrap);
+    scrollBottom();
+    return bubble;
+  }
+
+  function addTyping() {
+    const welcome = document.getElementById('welcome');
+    if (welcome) welcome.remove();
+
+    const wrap = document.createElement('div');
+    wrap.className = 'message ai typing';
+    wrap.id = 'typing-indicator';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    for (let i = 0; i < 3; i++) {
+      const d = document.createElement('div');
+      d.className = 'dot';
+      bubble.appendChild(d);
+    }
+
+    wrap.appendChild(bubble);
+    document.getElementById('messages').appendChild(wrap);
+    scrollBottom();
+  }
+
+  function removeTyping() {
+    const t = document.getElementById('typing-indicator');
+    if (t) t.remove();
+  }
+
+  function scrollBottom() {
+    const m = document.getElementById('messages');
+    m.scrollTop = m.scrollHeight;
+  }
+
+  function clearChat() {
+    history = [];
+    const m = document.getElementById('messages');
+    m.innerHTML = `
+      <div class="welcome" id="welcome">
+        <div class="welcome-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent)">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </div>
+        <h2>How can I help?</h2>
+        <p>Ask anything. Running locally on your network.</p>
+      </div>`;
+  }
+
+  // ── Auto-resize textarea ─────────────────────────────────────────────────────
+  const input = document.getElementById('input');
+
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+  });
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      send();
+    }
+  });
+
+  // ── Send ─────────────────────────────────────────────────────────────────────
+  let busy = false;
+
+  async function send() {
+    if (busy) return;
+    const text = input.value.trim();
+    if (!text) return;
+
+    input.value = '';
+    input.style.height = 'auto';
+    document.getElementById('send-btn').disabled = true;
+
+    addMessage('user', text);
+    history.push({ role: 'user', content: text });
+
+    addTyping();
+    busy = true;
+
+    try {
+      const body = {
+        model: cfg.model,
+        messages: cfg.system
+          ? [{ role: 'system', content: cfg.system }, ...history]
+          : [...history],
+        stream: true
+      };
+
+      const res = await fetch(`${cfg.host}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      removeTyping();
+      const bubble = addMessage('ai', '');
+      let full = '';
+
+      const reader = res.body.getReader();
+      const dec    = new TextDecoder();
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const lines = dec.decode(value).split('\n').filter(Boolean);
+        for (const line of lines) {
+          try {
+            const j = JSON.parse(line);
+            if (j.message?.content) {
+              full += j.message.content;
+              bubble.textContent = full;
+              scrollBottom();
+            }
+          } catch {}
+        }
+      }
+
+      history.push({ role: 'assistant', content: full });
+
+    } catch (err) {
+      removeTyping();
+      addMessage('ai', `⚠️ Could not reach ${cfg.host}. Check your settings.`);
+    } finally {
+      busy = false;
+      document.getElementById('send-btn').disabled = false;
+      input.focus();
+    }
+  }
+
+  // ── Init ─────────────────────────────────────────────────────────────────────
+  applyConfig();
+  pingHost();
+  setInterval(pingHost, 30000);
+</script>
+</body>
+</html>
